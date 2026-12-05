@@ -1,0 +1,58 @@
+name: Intelligent CI Pipeline (ML Risk-Gated)
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  smoke-and-risk-gate:
+    name: Fast Smoke Checks + ML Risk Gate
+    runs-on: ubuntu-latest
+    outputs:
+      decision: ${{ steps.gate.outputs.decision }}
+      skip_heavy: ${{ steps.gate.outputs.skip_heavy }}
+      failure_probability: ${{ steps.gate.outputs.failure_probability }}
+      predicted_duration_sec: ${{ steps.gate.outputs.predicted_duration_sec }}
+    steps:
+      - name: Checkout repository with history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install package & test dependencies
+        run: pip install -e ".[dev,api]"
+
+      - name: Fast unit & leakage verification suite
+        run: python -m pytest -q
+
+      - name: Compute pre-build ML failure risk & duration
+        id: gate
+        run: python -m cicd_opt predict-repo . --mode balanced --out risk.json
+
+      - name: Upload risk decision artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ml-risk-decision
+          path: risk.json
+
+  heavy-integration-suite:
+    name: Heavy Integration & End-to-End Matrix
+    needs: smoke-and-risk-gate
+    if: needs.smoke-and-risk-gate.outputs.skip_heavy != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev,api]"
+      - name: Run full API & integration checks
+        run: python -m pytest -v --durations=10

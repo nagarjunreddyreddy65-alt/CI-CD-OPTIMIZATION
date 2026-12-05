@@ -1,0 +1,26 @@
+# Data (raw TravisTorrent CSV and derived tables are large; regenerate with `python -m cicd_opt prepare`)
+data/*
+!data/.gitkeep
+*.csv
+*.csv.gz
+*.pkl
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+
+# Runtime outputs
+risk.json
+history.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

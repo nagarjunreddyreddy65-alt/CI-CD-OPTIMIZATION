@@ -1,0 +1,40 @@
+// Declarative Jenkinsfile demonstrating ML-driven heavy-stage gating with cicd_opt.
+pipeline {
+    agent any
+    environment {
+        CI_HISTORY_FILE = "${WORKSPACE}/.ci_history.json"
+    }
+    stages {
+        stage('Checkout & Fast Smoke') {
+            steps {
+                checkout scm
+                sh 'python3 -m pip install -e ".[dev]"'
+                sh 'python3 -m pytest -q tests/test_features.py'
+            }
+        }
+        stage('ML Build Risk & Duration Gate') {
+            steps {
+                sh '''
+                    python3 -m cicd_opt predict-repo . \
+                        --mode balanced \
+                        --history "${CI_HISTORY_FILE}" \
+                        --out risk.json
+                '''
+                script {
+                    def gate = readJSON file: 'risk.json'
+                    env.SKIP_HEAVY = gate.skip_heavy_stages.toString()
+                    echo "ML Decision: ${gate.decision} (P(fail)=${gate.failure_probability}, Est. Full=${gate.predicted_full_duration_sec}s)"
+                }
+                archiveArtifacts artifacts: 'risk.json', fingerprint: true
+            }
+        }
+        stage('Heavy Integration & Performance Suite') {
+            when {
+                expression { return env.SKIP_HEAVY != 'true' }
+            }
+            steps {
+                sh 'python3 -m pytest -v'
+            }
+        }
+    }
+}

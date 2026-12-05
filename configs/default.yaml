@@ -1,0 +1,20 @@
+# Pipeline configuration. Paths are relative to the repository root.
+paths:
+  raw_csv: ../final-2017-01-25.csv   # TravisTorrent final-2017-01-25 (unzipped), see README "Data"
+  data_dir: data
+  models_dir: models
+  reports_dir: reports
+
+seed: 42
+
+split:            # chronological split on gh_build_started_at
+  train: 0.70
+  val: 0.15       # remaining 0.15 = untouched test
+
+evaluation:
+  bootstrap_resamples: 200
+  high_recall_target: 0.90
+
+replay:
+  min_failures_caught: 0.90   # safety-first operating point (chosen on validation)
+  target_time_saved: 0.30     # efficiency operating point (chosen on validation)

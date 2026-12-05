@@ -1,0 +1,33 @@
+{
+  "source_file": "final-2017-01-25.csv",
+  "source_bytes": 3556324060,
+  "source_sha256": "53c609755818de02a016077927e9829d7765e182dd3d3b1cd8c550c7f0ea75ed",
+  "job_rows": 3881992,
+  "builds": 925897,
+  "builds_dropped_unparseable_start_time": 0,
+  "projects": 948,
+  "languages": {
+    "python": 338176,
+    "ruby": 273220,
+    "java": 200561,
+    "go": 113940
+  },
+  "status_counts": {
+    "passed": 691164,
+    "failed": 167204,
+    "errored": 64256,
+    "canceled": 3272,
+    "started": 1
+  },
+  "start_min": "2011-04-16 11:24:39+00:00",
+  "start_max": "2016-08-31 23:59:27+00:00",
+  "duration_nonpositive_or_missing": 1126,
+  "duplicate_trigger_commits_within_project": 93176,
+  "prepared_at": "2026-12-05T05:40:42.447260+00:00",
+  "versions": {
+    "python": "3.14.0",
+    "pandas": "3.0.6",
+    "numpy": "2.5.3",
+    "scikit-learn": "1.9.1"
+  }
+}
