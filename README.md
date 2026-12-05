@@ -93,19 +93,29 @@ CI-CD-OPTIMIZATION/
 ### 1. Install
 
 ```bash
-pip install -e ".[dev,api]"
+pip install -e ".[dev]"
 ```
 
-### 2. Score Any Git Repository Immediately (Uses Pre-Trained `models/*.joblib`)
+### 2. Launch the 8-Page Interactive Command Center Dashboard
+
+```bash
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Then open **http://127.0.0.1:8000/dashboard** in your browser:
+- **`/dashboard/overview`** — Executive Pipeline Overview, live KPIs, clickable 6-stage architecture flow & run inspector modals.
+- **`/dashboard/simulator`** — **Interactive Live Commit, AST, 21-Rule Safety & 128,755-Build Pareto Explorer** (tweak files, diff churn, PR/branch flags, execute real `pytest` subsets live, and drag the CI time-saving threshold slider).
+- **`/dashboard/ai-insights`** — Certified 925,897-Build Histogram GBDT Registry (`0.8968` ROC-AUC, `0.61%` ECE, $R^2 = 0.9209$), benchmark comparison table, and 6 empirical evaluation curves.
+- **`/dashboard/optimization`** — Python AST + NetworkX transitive test mapping & the 21 Deterministic Safety Fallback Rules.
+- **`/dashboard/history`** — Searchable, filterable CI pipeline execution ledger.
+- **`/dashboard/security`** — DevSecOps SAST (`Bandit`), SCA (`pip-audit`), and Secret (`Gitleaks`) audit ledger.
+- **`/dashboard/observability`** — Hardware CPU/RAM telemetry, statistical Z-score ($\ge 2.5\sigma$) anomaly detection & failure event correlation.
+- **`/dashboard/health`** — PostgreSQL/SQLite connectivity, SHA-256 artifact integrity verification & OpenAPI `/docs`.
+
+### 3. Score Any Git Repository via CLI (GitHub Actions / Jenkins Gate)
 
 ```bash
 python -m cicd_opt predict-repo . --mode balanced --out risk.json
-```
-
-### 3. Run the FastAPI Prediction Service
-
-```bash
-uvicorn cicd_opt.runtime.api:app --host 0.0.0.0 --port 8000
 ```
 
 ### 4. Reproduce the Full 925,897-Build Pipeline from Raw TravisTorrent CSV

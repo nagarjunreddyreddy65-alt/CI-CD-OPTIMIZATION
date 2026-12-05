@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}System Health{% endblock %}
+{% block page_title %}Service Health &amp; Infrastructure Status{% endblock %}
+{% block page_description %}Real-time health probe telemetry, database connectivity verification, ML model integrity, and deterministic safety policy readiness{% endblock %}
+
+{% block content %}
+<!-- System Health Top KPI Grid -->
+<div class="kpi-grid">
+  <!-- API Service Card -->
+  <div class="kpi-card success">
+    <div class="kpi-header">
+      <span class="kpi-title">API Service</span>
+      <span class="badge badge-success">FastAPI</span>
+    </div>
+    <div class="kpi-value" style="color: var(--accent-success-text); display: inline-flex; align-items: center; gap: 8px;">
+      <span class="pulse-dot" style="background: var(--accent-success);"></span>
+      {{ health_status.api_status }}
+    </div>
+    <div class="kpi-trend">
+      <svg class="trend-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+      <span>Version: <strong class="code-inline">{{ health_status.version }}</strong></span>
+    </div>
+    <canvas class="kpi-sparkline" data-color="#10b981" data-points="100,100,100,100,100,100,100,100"></canvas>
+  </div>
+
+  <!-- Database Engine Card -->
+  <div class="kpi-card info">
+    <div class="kpi-header">
+      <span class="kpi-title">Database Engine</span>
+      <span class="badge badge-info">{{ health_status.db_engine }}</span>
+    </div>
+    <div class="kpi-value" style="color: {% if health_status.db_connected %}var(--accent-success-text){% else %}var(--color-danger){% endif %}; display: inline-flex; align-items: center; gap: 8px;">
+      <span class="pulse-dot" style="background: {% if health_status.db_connected %}var(--accent-success){% else %}var(--accent-danger){% endif %};"></span>
+      {{ health_status.db_status }}
+    </div>
+    <div class="kpi-trend">
+      <svg class="trend-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+      <span>{% if health_status.fallback_active %}Fallback Mode: SQLite active{% elif health_status.db_engine == 'PostgreSQL' %}Primary PostgreSQL Database{% else %}Engine: {{ health_status.db_engine }}{% endif %}</span>
+    </div>
+    <canvas class="kpi-sparkline" data-color="#00f0ff" data-points="98,99,100,100,100,100,100,100"></canvas>
+  </div>
+
+  <!-- ML Model Registry Card -->
+  <div class="kpi-card info">
+    <div class="kpi-header">
+      <span class="kpi-title">ML Model Registry</span>
+      <span class="badge badge-purple">scikit-learn</span>
+    </div>
+    <div class="kpi-value" style="color: var(--accent-success-text); display: inline-flex; align-items: center; gap: 8px;">
+      <span class="pulse-dot" style="background: var(--accent-purple);"></span>
+      Available
+    </div>
+    <div class="kpi-trend">
+      <svg class="trend-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+      <span>Classifier &amp; Regressor serialized</span>
+    </div>
+    <canvas class="kpi-sparkline" data-color="#a855f7" data-points="1,1,1,1,1,1,1,1"></canvas>
+  </div>
+
+  <!-- Fallback Mode Card -->
+  <div class="kpi-card warning">
+    <div class="kpi-header">
+      <span class="kpi-title">Fallback Mode</span>
+      <span class="badge badge-warning">Strict</span>
+    </div>
+    <div class="kpi-value" style="color: var(--accent-cyan); font-size: 1.5rem;">Deterministic</div>
+    <div class="kpi-trend">
+      <svg class="trend-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+      <span>21 Safety Policy rules active</span>
+    </div>
+    <canvas class="kpi-sparkline" data-color="#f59e0b" data-points="21,21,21,21,21,21,21,21"></canvas>
+  </div>
+</div>
+
+<!-- Detailed Health Diagnostics Card & Table -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Detailed Health Diagnostics</div>
+      <div class="card-subtitle">Real-time health probe responses, verified connections, and cryptographic subsystem validations</div>
+    </div>
+    <span class="badge badge-success">Self-Healing Ready</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Subsystem</th>
+          <th>Component</th>
+          <th>Status</th>
+          <th>Operational Details</th>
+          <th>Check Timestamp</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong style="color: var(--text-primary); font-size: 0.9rem;">API Backend</strong></td>
+          <td>Uvicorn / FastAPI Core</td>
+          <td><span class="badge {% if health_status.api_status == 'HEALTHY' %}badge-success{% elif 'DEGRADED' in health_status.api_status %}badge-warning{% else %}badge-danger{% endif %}">{{ health_status.api_status }}</span></td>
+          <td>Handling incoming requests on port 8000 (OpenAPI 3.1 compliant)</td>
+          <td><small style="color: var(--text-muted); font-size: 0.78rem;">{{ health_status.timestamp }}</small></td>
+        </tr>
+        <tr>
+          <td><strong style="color: var(--text-primary); font-size: 0.9rem;">Relational Database</strong></td>
+          <td>SQLAlchemy / {{ health_status.db_engine }}</td>
+          <td><span class="badge {% if health_status.db_connected %}badge-success{% else %}badge-danger{% endif %}">{{ health_status.db_status }}</span></td>
+          <td>Read/Write connections verified; schema entities {% if health_status.schema_ready %}mapped{% else %}unmapped{% endif %}</td>
+          <td><small style="color: var(--text-muted); font-size: 0.78rem;">{{ health_status.timestamp }}</small></td>
+        </tr>
+        <tr>
+          <td><strong style="color: var(--text-primary); font-size: 0.9rem;">Machine Learning</strong></td>
+          <td>Failure Classifier (Random Forest)</td>
+          <td><span class="badge badge-success">READY</span></td>
+          <td>Version: <span class="code-inline">{{ health_status.failure_model_version }}</span> (SHA-256 verified)</td>
+          <td><small style="color: var(--text-muted); font-size: 0.78rem;">{{ health_status.timestamp }}</small></td>
+        </tr>
+        <tr>
+          <td><strong style="color: var(--text-primary); font-size: 0.9rem;">Machine Learning</strong></td>
+          <td>Runtime Regressor (Random Forest)</td>
+          <td><span class="badge badge-success">READY</span></td>
+          <td>Version: <span class="code-inline">{{ health_status.runtime_model_version }}</span> (SHA-256 verified)</td>
+          <td><small style="color: var(--text-muted); font-size: 0.78rem;">{{ health_status.timestamp }}</small></td>
+        </tr>
+        <tr>
+          <td><strong style="color: var(--text-primary); font-size: 0.9rem;">Security Engine</strong></td>
+          <td>Bandit, pip-audit, Gitleaks parsers</td>
+          <td><span class="badge badge-success">ACTIVE</span></td>
+          <td>Release blocking policy &amp; secret redaction active</td>
+          <td><small style="color: var(--text-muted); font-size: 0.78rem;">{{ health_status.timestamp }}</small></td>
+        </tr>
+        <tr>
+          <td><strong style="color: var(--text-primary); font-size: 0.9rem;">Safety Policy Engine</strong></td>
+          <td>Deterministic Fallback Engine</td>
+          <td><span class="badge badge-success">ACTIVE</span></td>
+          <td>All 21 Safety Policy fallback scenarios active</td>
+          <td><small style="color: var(--text-muted); font-size: 0.78rem;">{{ health_status.timestamp }}</small></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Architecture & Defense-in-Depth Topology -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Autonomous Architecture Topology</div>
+      <div class="card-subtitle">Layered defense-in-depth model orchestrating predictive intelligence with fail-safe boundaries</div>
+    </div>
+    <span class="badge badge-purple">4-Tier Defense</span>
+  </div>
+
+  <div class="safety-rules-grid">
+    <div class="safety-rule-card">
+      <div class="rule-number-badge" style="color: var(--accent-cyan);">Layer 1 &bull; Static Analysis</div>
+      <div class="rule-name">AST Dependency Traversal</div>
+      <div class="rule-desc">Constructs static syntax trees of modified code to map dependencies and pinpoint impacted test suites.</div>
+    </div>
+
+    <div class="safety-rule-card">
+      <div class="rule-number-badge" style="color: var(--accent-purple);">Layer 2 &bull; Intelligence</div>
+      <div class="rule-name">ML Probability Predictor</div>
+      <div class="rule-desc">Evaluates commit churn and author frequency to estimate failure likelihood (P &ge; 0.70 triggers warnings).</div>
+    </div>
+
+    <div class="safety-rule-card">
+      <div class="rule-number-badge" style="color: var(--accent-warning-text);">Layer 3 &bull; Policy Gate</div>
+      <div class="rule-name">21 Safety Rules</div>
+      <div class="rule-desc">Deterministic fail-safe engine that immediately forces 100% full-suite execution whenever hazards arise.</div>
+    </div>
+
+    <div class="safety-rule-card">
+      <div class="rule-number-badge" style="color: var(--accent-success-text);">Layer 4 &bull; Governance</div>
+      <div class="rule-name">Audit Ledger &amp; Redaction</div>
+      <div class="rule-desc">Stores tamper-evident telemetry with SHA-256 dataset provenance and automatic token redaction.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+
+{% block title %}AI Predictive Insights{% endblock %}
+{% block page_title %}AI Predictive Insights & Certified 925k-Build Model Registry{% endblock %}
+{% block page_description %}Leakage-safe Histogram Gradient Boosting failure classification, L1 log-duration regression, and SHA-256 provenance across 925,897 TravisTorrent builds{% endblock %}
+
+{% block content %}
+<!-- Certified Provenance Banner -->
+<div class="academic-banner">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+  </svg>
+  <div class="academic-banner-content">
+    <strong>Certified Multi-Project TravisTorrent Provenance (SHA-256 Verified, Zero Post-Build Leakage):</strong>
+    Trained chronologically on <strong>{{ "{:,}".format(metadata.get("sample_count", 925897)) }}</strong> unique builds (collapsed from 3,881,992 job rows across <strong>{{ metadata.get("repositories_count", 948) }}</strong> Python, Ruby, Java, and Go repositories).
+    Evaluated strictly once on an untouched 15% chronological holdout split (<strong>N = 128,756</strong> builds):
+    <strong>0.8968 ROC-AUC</strong> (Full) / <strong>0.8964 ROC-AUC</strong> (Portable 48-Feature), <strong>0.7662 PR-AUC</strong>, <strong>89.89% Accuracy</strong> (81.42% Precision at &tau;=0.50; 0.6806 F1 at Val-F1 &tau;=0.3655), <strong>0.61% ECE</strong>, and <strong>R&sup2; = 0.9209 (281.6s MAE)</strong> duration regression.
+  </div>
+</div>
+
+<!-- ML Model Registry Status Cards -->
+<div class="kpi-grid">
+  <!-- Failure Risk Classifier Card -->
+  <div class="kpi-card success">
+    <div class="kpi-header">
+      <span class="kpi-title">Failure Risk Classifier</span>
+      <span class="badge badge-success">HistGradientBoosting</span>
+    </div>
+    <div class="kpi-value-row">
+      <div class="kpi-value" style="font-size: 1.35rem;">
+        <span style="color: var(--accent-success-text); display: inline-flex; align-items: center; gap: 8px;">
+          <span class="pulse-dot" style="width: 8px; height: 8px; background: var(--accent-success);"></span>
+          Certified (0.8968 AUC)
+        </span>
+      </div>
+      <canvas class="kpi-sparkline" data-sparkline="success" width="90" height="34"></canvas>
+    </div>
+    <div class="kpi-trend">
+      <span>Ver: <strong class="code-inline">{{ models.failure_predictor.version }}</strong></span> &bull;
+      <span>Val-F1 &tau;: <strong>{{ models.failure_predictor.risk_threshold }}</strong></span> &bull;
+      <span>PR-AUC: <strong>0.7662</strong></span> &bull;
+      <span>ECE: <strong>0.61%</strong></span>
+    </div>
+  </div>
+
+  <!-- Runtime Regressor Card -->
+  <div class="kpi-card info">
+    <div class="kpi-header">
+      <span class="kpi-title">L1 Log-Duration Regressor</span>
+      <span class="badge badge-purple">HistGradientBoosting</span>
+    </div>
+    <div class="kpi-value-row">
+      <div class="kpi-value" style="font-size: 1.35rem;">
+        <span style="color: var(--accent-purple); display: inline-flex; align-items: center; gap: 8px;">
+          <span class="pulse-dot" style="width: 8px; height: 8px; background: var(--accent-purple);"></span>
+          R&sup2; = 0.9209 (281.6s MAE)
+        </span>
+      </div>
+      <canvas class="kpi-sparkline" data-sparkline="purple" width="90" height="34"></canvas>
+    </div>
+    <div class="kpi-trend">
+      <span>Ver: <strong class="code-inline">{{ models.runtime_predictor.version }}</strong></span> &bull;
+      <span>85.24% within &plusmn;25%</span> &bull;
+      <span>-19.5% RMSE vs Roll-5</span>
+    </div>
+  </div>
+
+  <!-- Replay Optimization Card -->
+  <div class="kpi-card success">
+    <div class="kpi-header">
+      <span class="kpi-title">Holdout CI-Hour Replay</span>
+      <span class="badge badge-info">74,993 CI Hours</span>
+    </div>
+    <div class="kpi-value-row">
+      <div class="kpi-value" style="font-size: 1.35rem; color: var(--accent-cyan);">
+        34.22% Time Saved
+      </div>
+      <canvas class="kpi-sparkline" data-sparkline="cyan" width="90" height="34"></canvas>
+    </div>
+    <div class="kpi-trend">
+      <span><strong>25,663h</strong> saved &bull; <strong>99.86%</strong> failures caught &le;1 build</span>
+    </div>
+  </div>
+
+  <!-- Cross-Project Generalization Card -->
+  <div class="kpi-card warning">
+    <div class="kpi-header">
+      <span class="kpi-title">Unseen Repo Check</span>
+      <span class="badge badge-warning">190 Held-Out Repos</span>
+    </div>
+    <div class="kpi-value-row">
+      <div class="kpi-value" style="font-size: 1.35rem;">
+        0.8910 ROC-AUC
+      </div>
+      <canvas class="kpi-sparkline" data-sparkline="trend" width="90" height="34"></canvas>
+    </div>
+    <div class="kpi-trend">
+      <span>89.66% Acc &bull; 80.31% Prec across 166,796 unseen builds</span>
+    </div>
+  </div>
+</div>
+
+<!-- Holdout Benchmark Comparison Table -->
+{% if metadata.get("benchmarks") %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Untouched Holdout Split Benchmark Comparison (N = 128,756 Builds)</div>
+      <div class="card-subtitle">All ML decision thresholds selected strictly on the chronological validation split (zero test peeking)</div>
+    </div>
+    <a href="/dashboard/simulator" class="btn-header primary" style="font-size: 0.78rem;">Test Live in Simulator &rarr;</a>
+  </div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Model / Baseline</th>
+          <th>ROC-AUC</th>
+          <th>PR-AUC</th>
+          <th>Accuracy</th>
+          <th>Precision</th>
+          <th>Recall</th>
+          <th>F1-Score</th>
+          <th>ECE (Calibration)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for key, label in [
+          ("always_pass", "Baseline: Always Predict Pass"),
+          ("same_as_previous_build", "Heuristic: Same as Previous Build"),
+          ("rolling_20_fail_rate", "Heuristic: Project Rolling-20 Fail Rate"),
+          ("logistic_regression", "Classical ML: Logistic Regression (Val-F1)"),
+          ("random_forest", "Ensemble: Random Forest Classifier (Val-F1)"),
+          ("hgb_full", "Certified HGB — Full Research Schema (57 Features)"),
+          ("hgb_portable", "Certified HGB — Portable Live CI Schema (48 Features)")
+        ] %}
+        {% set row = metadata["benchmarks"].get(key, {}) %}
+        {% if row %}
+        <tr {% if "hgb" in key %}style="background: rgba(16, 185, 129, 0.06);"{% endif %}>
+          <td><strong>{{ label }}</strong></td>
+          <td><span class="code-inline">{{ "%.4f"|format(row.get("roc_auc", 0)) }}</span></td>
+          <td><span class="code-inline">{{ "%.4f"|format(row.get("pr_auc", 0)) }}</span></td>
+          <td>{{ "%.2f%%"|format(row.get("accuracy", 0) * 100) }}</td>
+          <td>{{ "%.2f%%"|format(row.get("precision", 0) * 100) }}</td>
+          <td>{{ "%.2f%%"|format(row.get("recall", 0) * 100) }}</td>
+          <td><strong>{{ "%.4f"|format(row.get("f1", 0)) }}</strong></td>
+          <td>{{ "%.2f%%"|format(row.get("ece", 0) * 100) }}</td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Probability Risk Distribution Chart (Live DB Runs) -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Live Pipeline Failure Probability Predictions</div>
+      <div class="card-subtitle">Calibrated risk profile across audited repository commits</div>
+    </div>
+  </div>
+  <div class="chart-wrapper">
+    <canvas id="failureRiskChart"></canvas>
+  </div>
+</div>
+
+<!-- Empirical Machine Learning Evaluation & Performance Curves (6 Panels) -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Empirical Evaluation Curves (128,756 Untouched Holdout Builds)</div>
+      <div class="card-subtitle">Generated directly from out-of-sample chronological test predictions</div>
+    </div>
+  </div>
+  <div style="padding: 10px 4px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+      <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; background: rgba(13, 20, 38, 0.6);">
+        <div style="padding: 10px 14px; font-weight: 700; font-size: 0.82rem; border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface-elevated);">
+          1. CI Compute-Time Savings Pareto Frontier (&gt;30% Verified Target)
+        </div>
+        <img src="/static/graphs/05_ci_time_savings_pareto.png" alt="CI Time Savings Pareto Frontier" style="width: 100%; height: auto; display: block;" loading="lazy">
+      </div>
+      <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; background: rgba(13, 20, 38, 0.6);">
+        <div style="padding: 10px 14px; font-weight: 700; font-size: 0.82rem; border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface-elevated);">
+          2. ROC-AUC (0.8968) &amp; Precision–Recall (0.7662) Curves
+        </div>
+        <img src="/static/graphs/02_roc_auc_curve.png" alt="ROC and PR Curves" style="width: 100%; height: auto; display: block;" loading="lazy">
+      </div>
+      <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; background: rgba(13, 20, 38, 0.6);">
+        <div style="padding: 10px 14px; font-weight: 700; font-size: 0.82rem; border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface-elevated);">
+          3. Probability Calibration Diagram (ECE = 0.61%)
+        </div>
+        <img src="/static/graphs/06_calibration_curve.png" alt="Probability Calibration" style="width: 100%; height: auto; display: block;" loading="lazy">
+      </div>
+      <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; background: rgba(13, 20, 38, 0.6);">
+        <div style="padding: 10px 14px; font-weight: 700; font-size: 0.82rem; border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface-elevated);">
+          4. Holdout Confusion Matrix (N = 128,756 Builds)
+        </div>
+        <img src="/static/graphs/01_confusion_matrix.png" alt="Confusion Matrix" style="width: 100%; height: auto; display: block;" loading="lazy">
+      </div>
+      <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; background: rgba(13, 20, 38, 0.6);">
+        <div style="padding: 10px 14px; font-weight: 700; font-size: 0.82rem; border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface-elevated);">
+          5. Duration Regression Diagnostics (R&sup2; = 0.9209, MAE = 281.6s)
+        </div>
+        <img src="/static/graphs/04_runtime_actual_vs_predicted.png" alt="Duration Regression" style="width: 100%; height: auto; display: block;" loading="lazy">
+      </div>
+      <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; background: rgba(13, 20, 38, 0.6);">
+        <div style="padding: 10px 14px; font-weight: 700; font-size: 0.82rem; border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface-elevated);">
+          6. Top 15 Pre-Build Permutation Importances (Test PR-AUC Drop)
+        </div>
+        <img src="/static/graphs/03_feature_importance.png" alt="Feature Importance" style="width: 100%; height: auto; display: block;" loading="lazy">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Prediction Inference Ledger Table -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Live Prediction Inference Ledger</div>
+      <div class="card-subtitle">Audit trail of pre-execution features, calibrated failure probabilities, and verified runtimes</div>
+    </div>
+    <span class="badge badge-info">{{ predictions_history | length }} Recent Inferences</span>
+  </div>
+
+  <div class="table-controls">
+    <div class="search-input-wrapper">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" class="search-input table-search-input" data-target-table="predictionsTable" placeholder="Search by commit, model version, or risk status...">
+    </div>
+
+    <div class="filter-pills" id="predictionsFilter">
+      <button type="button" class="filter-btn active" data-filter="ALL">All Inferences</button>
+      <button type="button" class="filter-btn" data-filter="HIGH RISK">High Risk</button>
+      <button type="button" class="filter-btn" data-filter="LOW RISK">Low Risk</button>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table" id="predictionsTable">
+      <thead>
+        <tr>
+          <th>Commit Hash</th>
+          <th>Model Version</th>
+          <th>Predicted Failure Risk</th>
+          <th>Risk Class</th>
+          <th>Predicted Duration</th>
+          <th>Actual Duration</th>
+          <th>Telemetry State</th>
+          <th>Inference Timestamp</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pred in predictions_history %}
+        <tr>
+          <td>
+            <a href="#" class="copyable code-inline" data-copy="{{ pred.commit_hash }}" title="Click to copy commit hash">
+              {{ pred.commit_hash[:8] }}
+            </a>
+          </td>
+          <td><span class="code-inline">{{ pred.model_version }}</span></td>
+          <td>
+            <span style="font-weight: 700; font-variant-numeric: tabular-nums;">{{ (pred.failure_prob * 100) | round(2) }}%</span>
+            {% if pred.failure_prob >= models.failure_predictor.risk_threshold %}
+              <span class="badge badge-failed" style="margin-left: 6px;">High Risk</span>
+            {% else %}
+              <span class="badge badge-success" style="margin-left: 6px;">Low Risk</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if pred.failure_class == 1 %}
+              <span class="badge badge-failed">Fail (1)</span>
+            {% else %}
+              <span class="badge badge-success">Pass (0)</span>
+            {% endif %}
+          </td>
+          <td><span style="font-weight: 600;">{{ pred.predicted_duration_sec }}s</span></td>
+          <td><span style="font-weight: 600;">{{ pred.actual_duration_sec }}s</span></td>
+          <td>
+            {% if pred.actual_duration_sec > 0 %}
+              <span class="badge badge-success">Validated</span>
+            {% else %}
+              <span class="badge badge-info">Pending Telemetry</span>
+            {% endif %}
+          </td>
+          <td><small style="color: var(--text-muted); font-size: 0.78rem;">{{ pred.created_at }}</small></td>
+        </tr>
+        {% else %}
+        <tr class="empty-state-row">
+          <td colspan="8" class="empty-state">No Model Inferences Logged Yet</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const riskLabels = {{ risk_chart_labels | tojson }};
+    const riskValues = {{ risk_chart_values | tojson }};
+    initAIInsightsCharts(riskLabels, riskValues);
+    initStatusFilter("predictionsFilter", "predictionsTable", 2);
+  });
+</script>
+{% endblock %}

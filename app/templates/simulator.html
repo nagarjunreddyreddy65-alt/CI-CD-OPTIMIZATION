@@ -1,0 +1,426 @@
+{% extends "base.html" %}
+
+{% block title %}Live Simulator{% endblock %}
+{% block page_title %}Interactive Commit, AST, Safety &amp; Pareto Replay Simulator{% endblock %}
+{% block page_description %}Simulate live Git commits against the Python AST graph, 925,897-build Histogram GBDT models, 21 Deterministic Safety Rules, and real Pytest execution{% endblock %}
+
+{% block content %}
+<!-- Top Scenario Presets Bar -->
+<div class="card" style="margin-bottom: 20px;">
+  <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+    <div>
+      <div class="card-title">1. Interactive Live Commit &amp; AST Execution Sandbox</div>
+      <div class="card-subtitle">Pick a preset scenario or customize files, diff churn, branch/PR context, and execute real Pytest subsets live</div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      <button type="button" class="btn-header primary" onclick="applyPreset('leaf_math')">Preset 1: Leaf Math Edit (OPTIMIZED)</button>
+      <button type="button" class="btn-header" onclick="applyPreset('leaf_string')">Preset 2: String Util Edit (87.5% Skip)</button>
+      <button type="button" class="btn-header" onclick="applyPreset('auth_critical')">Preset 3: Auth Security Change (Rule 2 Fallback)</button>
+      <button type="button" class="btn-header" onclick="applyPreset('billing_critical')">Preset 4: Payment Change (Rule 3 Fallback)</button>
+      <button type="button" class="btn-header" onclick="applyPreset('high_risk_pr')">Preset 5: Broken Streak High-Risk PR (ML Fallback)</button>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-top: 8px;">
+    <!-- Left Column: Controls -->
+    <div style="display: flex; flex-direction: column; gap: 14px; background: rgba(13, 20, 38, 0.55); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 16px;">
+      <div>
+        <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; display: block; margin-bottom: 6px;">Modified Repository File(s)</label>
+        <select id="simPrimaryFile" style="width: 100%; padding: 9px 12px; border-radius: 8px; background: var(--bg-surface-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;">
+          <option value="sample_app/utils/math_ops.py">sample_app/utils/math_ops.py (Leaf Utility)</option>
+          <option value="sample_app/utils/string_ops.py">sample_app/utils/string_ops.py (Leaf Utility)</option>
+          <option value="sample_app/analytics/metrics_calculator.py">sample_app/analytics/metrics_calculator.py (Analytics)</option>
+          <option value="sample_app/services/user_service.py">sample_app/services/user_service.py (Core Service)</option>
+          <option value="sample_app/auth/security_service.py">sample_app/auth/security_service.py (CRITICAL: Auth/Security)</option>
+          <option value="sample_app/billing/payment_processor.py">sample_app/billing/payment_processor.py (CRITICAL: Payment)</option>
+          <option value="alembic/versions/001_migration.py">alembic/versions/001_migration.py (CRITICAL: DB Migration)</option>
+          <option value="requirements.txt">requirements.txt (CRITICAL: Dependency Manifest)</option>
+        </select>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div>
+          <label style="font-size: 0.78rem; color: var(--text-secondary); display: flex; justify-content: space-between;">
+            <span>Lines Added</span><strong id="lblAdded">12</strong>
+          </label>
+          <input type="range" id="simAdded" min="1" max="500" value="12" style="width: 100%;" oninput="document.getElementById('lblAdded').innerText=this.value">
+        </div>
+        <div>
+          <label style="font-size: 0.78rem; color: var(--text-secondary); display: flex; justify-content: space-between;">
+            <span>Lines Deleted</span><strong id="lblDeleted">3</strong>
+          </label>
+          <input type="range" id="simDeleted" min="0" max="300" value="3" style="width: 100%;" oninput="document.getElementById('lblDeleted').innerText=this.value">
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div>
+          <label style="font-size: 0.78rem; color: var(--text-secondary); display: block; margin-bottom: 4px;">Trigger Event</label>
+          <select id="simTrigger" style="width: 100%; padding: 8px 10px; border-radius: 8px; background: var(--bg-surface-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); font-size: 0.82rem;">
+            <option value="push">Branch Push (push)</option>
+            <option value="pull_request">Pull Request (pull_request)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size: 0.78rem; color: var(--text-secondary); display: block; margin-bottom: 4px;">Target Branch</label>
+          <input type="text" id="simBranch" value="main" style="width: 100%; padding: 8px 10px; border-radius: 8px; background: var(--bg-surface-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;">
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div>
+          <label style="font-size: 0.78rem; color: var(--text-secondary); display: flex; justify-content: space-between;">
+            <span>Risk Threshold (&tau;)</span><strong id="lblTau">{{ default_threshold }}</strong>
+          </label>
+          <input type="range" id="simTau" min="0.08" max="0.75" step="0.01" value="{{ default_threshold }}" style="width: 100%;" oninput="document.getElementById('lblTau').innerText=Number(this.value).toFixed(2)">
+        </div>
+        <div>
+          <label style="font-size: 0.78rem; color: var(--text-secondary); display: flex; justify-content: space-between;">
+            <span>Recent 5-Run Fail Rate</span><strong id="lblRoll5">0.00</strong>
+          </label>
+          <input type="range" id="simRoll5" min="0" max="1" step="0.2" value="0" style="width: 100%;" oninput="document.getElementById('lblRoll5').innerText=Number(this.value).toFixed(2)">
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.82rem; color: var(--text-secondary);">
+        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+          <input type="checkbox" id="simIncludeTests" checked> Include Companion Test Edit
+        </label>
+        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+          <input type="checkbox" id="simPrevFailed"> Previous Build Failed
+        </label>
+        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+          <input type="checkbox" id="simExecPytest" checked> Execute Real Pytest &amp; Log Telemetry
+        </label>
+      </div>
+
+      <div>
+        <input type="text" id="simCommitMsg" value="perf(math): optimize leaf numeric helper" placeholder="Commit message..." style="width: 100%; padding: 8px 12px; border-radius: 8px; background: var(--bg-surface-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); font-size: 0.83rem;">
+      </div>
+
+      <button type="button" id="runSimBtn" onclick="runLiveSimulation()" class="btn-header primary" style="justify-content: center; padding: 11px 16px; font-size: 0.9rem; font-weight: 700;">
+        &#9889; Generate Execution Plan &amp; Run Live
+      </button>
+    </div>
+
+    <!-- Right Column: Live Execution Result Scorecard -->
+    <div id="simOutputPanel" style="background: rgba(13, 20, 38, 0.72); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <span style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 700;">Live Decision &amp; Telemetry Output</span>
+          <span id="outBadge" class="badge badge-info">Ready</span>
+        </div>
+
+        <div class="modal-meta-grid" style="margin-bottom: 14px;">
+          <div class="modal-meta-box">
+            <div class="label">Final Decision</div>
+            <div class="val" id="outDecision">—</div>
+          </div>
+          <div class="modal-meta-box">
+            <div class="label">ML Failure Risk P(Fail)</div>
+            <div class="val" id="outProb">—</div>
+          </div>
+          <div class="modal-meta-box">
+            <div class="label">Tests Selected / Total</div>
+            <div class="val" id="outTests">—</div>
+          </div>
+          <div class="modal-meta-box">
+            <div class="label">Pytest Wall-Clock / Status</div>
+            <div class="val" id="outRuntime">—</div>
+          </div>
+        </div>
+
+        <div style="background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+          <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 4px;">Deterministic Attribution &amp; Safety Rules</div>
+          <div id="outReason" style="font-size: 0.84rem; color: var(--text-primary); line-height: 1.45;">
+            Select a preset above or click <strong>Generate Execution Plan &amp; Run Live</strong> to execute AST dependency analysis, 925k-build HGB risk scoring, 21 safety rules, and live Pytest verification.
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 4px;">Generated Pytest Command &amp; Output</div>
+          <pre id="outStdout" style="background: #070b14; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; color: #cbd5e1; overflow-x: auto; max-height: 170px; margin: 0;">Waiting for simulation...</pre>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--text-muted);">
+        <span id="outCommitMeta">Audited DB Runs: {{ completed_runs_count }}</span>
+        <a href="/dashboard/history" class="btn-header" style="font-size: 0.76rem;">Open Pipeline History &rarr;</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Panel 2: Interactive 128,755-Build CI Compute-Time Pareto Explorer -->
+<div class="card">
+  <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+    <div>
+      <div class="card-title">2. Interactive 128,755-Build CI Compute-Time Optimization Explorer</div>
+      <div class="card-subtitle">Drag the gating threshold slider across 74,993.3 hours of untouched holdout CI builds to inspect real wall-clock savings vs. immediate failure detection</div>
+    </div>
+    <span class="badge badge-success">&gt;30% Optimization Target Verified</span>
+  </div>
+
+  <div style="padding: 8px 4px 16px;">
+    <div style="background: rgba(13, 20, 38, 0.55); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 16px;">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px;">
+        <label style="font-weight: 700; font-size: 0.86rem; color: var(--text-primary);">
+          Skip Heavy CI Matrix When Predicted Failure Probability &lt; &tau; :
+          <span id="paretoTauReadout" class="code-inline" style="margin-left: 6px; color: var(--accent-cyan);">0.0722</span>
+        </label>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn-header" style="font-size: 0.75rem;" onclick="jumpPareto(25)">Validation Balanced (&gt;30% Saved)</button>
+          <button type="button" class="btn-header" style="font-size: 0.75rem;" onclick="jumpPareto(31)">Aggressive (~41% Saved)</button>
+          <button type="button" class="btn-header" style="font-size: 0.75rem;" onclick="jumpPareto(16)">Ultra-Safe (~96% Caught)</button>
+        </div>
+      </div>
+      <input type="range" id="paretoIndexSlider" min="1" max="48" value="25" style="width: 100%;" oninput="updateParetoPoint(Number(this.value))">
+    </div>
+
+    <div class="kpi-grid" style="margin-bottom: 16px;">
+      <div class="kpi-card success">
+        <div class="kpi-header"><span class="kpi-title">Wall-Clock CI Time Saved</span><span class="badge badge-success">Measured</span></div>
+        <div class="kpi-value" id="pTimeSaved">31.31%</div>
+        <div class="kpi-trend"><span id="pHoursSaved">23,478 / 74,993 CI hours saved</span></div>
+      </div>
+      <div class="kpi-card info">
+        <div class="kpi-header"><span class="kpi-title">Failures Caught Immediately</span><span class="badge badge-info">0-Build Delay</span></div>
+        <div class="kpi-value" id="pCaught">91.20%</div>
+        <div class="kpi-trend"><span id="pCaughtCount">21,026 / 23,054 failing builds run immediately</span></div>
+      </div>
+      <div class="kpi-card info">
+        <div class="kpi-header"><span class="kpi-title">Builds Fast-Tracked</span><span class="badge badge-purple">Volume</span></div>
+        <div class="kpi-value" id="pSkipped">51.18%</div>
+        <div class="kpi-trend"><span id="pSkippedCount">65,891 / 128,755 builds</span></div>
+      </div>
+      <div class="kpi-card warning">
+        <div class="kpi-header"><span class="kpi-title">False-Skip Rate (All Builds)</span><span class="badge badge-warning">Bounded</span></div>
+        <div class="kpi-value" id="pFalseSkip">1.58%</div>
+        <div class="kpi-trend"><span>99.86% caught within &le;1 build under 3-skip cap</span></div>
+      </div>
+    </div>
+
+    <div class="chart-wrapper" style="height: 320px;">
+      <canvas id="interactiveParetoChart"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let PARETO_CURVE = [];
+  let paretoChart = null;
+
+  const PRESETS = {
+    leaf_math: {
+      file: "sample_app/utils/math_ops.py", added: 12, deleted: 3, trigger: "push",
+      branch: "main", tau: 0.3655, roll5: 0.0, incTests: true, prevFail: false,
+      msg: "perf(math): vectorize clamping helper"
+    },
+    leaf_string: {
+      file: "sample_app/utils/string_ops.py", added: 8, deleted: 2, trigger: "push",
+      branch: "main", tau: 0.3655, roll5: 0.0, incTests: false, prevFail: false,
+      msg: "feat(string): add snake_case normalizer"
+    },
+    auth_critical: {
+      file: "sample_app/auth/security_service.py", added: 24, deleted: 6, trigger: "pull_request",
+      branch: "sec/token-rotation", tau: 0.3655, roll5: 0.0, incTests: true, prevFail: false,
+      msg: "sec(auth): tighten HMAC signature verification"
+    },
+    billing_critical: {
+      file: "sample_app/billing/payment_processor.py", added: 19, deleted: 5, trigger: "push",
+      branch: "main", tau: 0.3655, roll5: 0.0, incTests: true, prevFail: false,
+      msg: "fix(billing): enforce decimal rounding on invoices"
+    },
+    high_risk_pr: {
+      file: "sample_app/services/user_service.py", added: 380, deleted: 140, trigger: "pull_request",
+      branch: "feature/large-refactor", tau: 0.3655, roll5: 0.8, incTests: false, prevFail: true,
+      msg: "refactor(users): rewrite session lookup without test updates"
+    }
+  };
+
+  function applyPreset(name) {
+    const p = PRESETS[name];
+    if (!p) return;
+    document.getElementById("simPrimaryFile").value = p.file;
+    document.getElementById("simAdded").value = p.added;
+    document.getElementById("lblAdded").innerText = p.added;
+    document.getElementById("simDeleted").value = p.deleted;
+    document.getElementById("lblDeleted").innerText = p.deleted;
+    document.getElementById("simTrigger").value = p.trigger;
+    document.getElementById("simBranch").value = p.branch;
+    document.getElementById("simTau").value = p.tau;
+    document.getElementById("lblTau").innerText = p.tau.toFixed(2);
+    document.getElementById("simRoll5").value = p.roll5;
+    document.getElementById("lblRoll5").innerText = p.roll5.toFixed(2);
+    document.getElementById("simIncludeTests").checked = p.incTests;
+    document.getElementById("simPrevFailed").checked = p.prevFail;
+    document.getElementById("simCommitMsg").value = p.msg;
+    runLiveSimulation();
+  }
+
+  async function runLiveSimulation() {
+    const btn = document.getElementById("runSimBtn");
+    btn.disabled = true;
+    btn.innerText = "Running AST + 925k-Build HGB + Pytest...";
+    const primary = document.getElementById("simPrimaryFile").value;
+    const added = Number(document.getElementById("simAdded").value);
+    const deleted = Number(document.getElementById("simDeleted").value);
+    const files = [{ file_path: primary, change_type: "MODIFIED", lines_added: added, lines_deleted: deleted }];
+
+    if (document.getElementById("simIncludeTests").checked && primary.startsWith("sample_app/")) {
+      const baseName = primary.split("/").pop().replace(".py", "");
+      files.push({
+        file_path: `tests_sample_app/test_${baseName}.py`,
+        change_type: "MODIFIED",
+        lines_added: Math.max(2, Math.round(added * 0.3)),
+        lines_deleted: 1
+      });
+    }
+
+    const payload = {
+      changed_files: files,
+      branch: document.getElementById("simBranch").value || "main",
+      trigger_event: document.getElementById("simTrigger").value,
+      risk_threshold: Number(document.getElementById("simTau").value),
+      commit_message: document.getElementById("simCommitMsg").value || "Interactive simulation",
+      prev_build_failed: document.getElementById("simPrevFailed").checked ? 1.0 : 0.0,
+      rolling_fail_rate_5: Number(document.getElementById("simRoll5").value),
+      execute_pytest: document.getElementById("simExecPytest").checked
+    };
+
+    try {
+      const res = await fetch("/api/v1/simulator/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.detail || "Simulation request failed");
+
+      const isOpt = d.decision === "OPTIMIZED";
+      const badge = document.getElementById("outBadge");
+      badge.className = isOpt ? "badge badge-success" : "badge badge-warning";
+      badge.innerText = isOpt ? "OPTIMIZED SUBSET EXECUTED" : "SAFETY FALLBACK → FULL SUITE";
+
+      const decEl = document.getElementById("outDecision");
+      decEl.innerText = d.decision;
+      decEl.style.color = isOpt ? "var(--accent-success-text)" : "var(--accent-warning-text)";
+
+      document.getElementById("outProb").innerText = `${(d.predicted_failure_probability * 100).toFixed(2)}% (τ=${(d.risk_threshold * 100).toFixed(0)}%)`;
+      document.getElementById("outTests").innerText = `${d.selected_tests_count} / ${d.total_tests_count} (-${d.tests_reduction_pct}%)`;
+      document.getElementById("outRuntime").innerText = d.executed_pytest
+        ? `${d.actual_duration_sec}s • ${d.pytest_status} (CPU ${d.cpu_percent_avg}%)`
+        : `Est. ${d.predicted_duration_sec}s (Plan Only)`;
+
+      const rulesHtml = (d.triggered_safety_rules && d.triggered_safety_rules.length)
+        ? `<div style="margin-top:6px;"><strong style="color:var(--accent-warning-text);">Triggered Guardrails:</strong> <code>${d.triggered_safety_rules.join(", ")}</code></div>`
+        : `<div style="margin-top:6px; color:var(--accent-success-text);">All 21 Deterministic Safety Rules Passed ✓</div>`;
+      document.getElementById("outReason").innerHTML = `${d.decision_reason}${rulesHtml}`;
+
+      document.getElementById("outStdout").textContent =
+        `$ ${d.pytest_command}\n\n${d.pytest_stdout || "(Pytest execution skipped — plan only)"}`;
+      document.getElementById("outCommitMeta").innerText =
+        `Recorded Commit ${d.commit_hash.slice(0, 8)} • Model ${d.model_version}`;
+      if (typeof showToast === "function") {
+        showToast(`Simulated commit ${d.commit_hash.slice(0, 8)} → ${d.decision}`);
+      }
+    } catch (err) {
+      document.getElementById("outReason").innerText = `Error: ${err.message}`;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = "&#9889; Generate Execution Plan &amp; Run Live";
+    }
+  }
+
+  function jumpPareto(idx) {
+    const sl = document.getElementById("paretoIndexSlider");
+    sl.value = idx;
+    updateParetoPoint(idx);
+  }
+
+  function updateParetoPoint(idx) {
+    if (!PARETO_CURVE.length) return;
+    const pt = PARETO_CURVE[Math.min(Math.max(0, idx), PARETO_CURVE.length - 1)];
+    document.getElementById("paretoTauReadout").innerText = pt.threshold.toFixed(4);
+    document.getElementById("pTimeSaved").innerText = `${pt.ci_time_saved_pct.toFixed(2)}%`;
+    document.getElementById("pHoursSaved").innerText =
+      `${Math.round(pt.ci_hours_saved).toLocaleString()} / ${Math.round(pt.total_ci_hours).toLocaleString()} CI hours saved`;
+    document.getElementById("pCaught").innerText = `${pt.failures_caught_pct.toFixed(2)}%`;
+    document.getElementById("pCaughtCount").innerText =
+      `${pt.failures_caught_immediately.toLocaleString()} / ${pt.total_failures.toLocaleString()} failing builds run immediately`;
+    document.getElementById("pSkipped").innerText = `${pt.builds_skipped_pct.toFixed(2)}%`;
+    document.getElementById("pSkippedCount").innerText =
+      `${pt.builds_skipped.toLocaleString()} / ${pt.n_builds.toLocaleString()} builds`;
+    document.getElementById("pFalseSkip").innerText = `${pt.false_skip_rate_among_all_builds_pct.toFixed(2)}%`;
+
+    if (paretoChart) {
+      paretoChart.data.datasets[1].data = [{ x: pt.ci_time_saved_pct, y: pt.failures_caught_pct }];
+      paretoChart.update("none");
+    }
+  }
+
+  async function initParetoExplorer() {
+    try {
+      const res = await fetch("/api/v1/simulator/pareto");
+      const data = await res.json();
+      PARETO_CURVE = data.pareto_curve || [];
+      const sl = document.getElementById("paretoIndexSlider");
+      sl.max = Math.max(1, PARETO_CURVE.length - 1);
+
+      const ctx = document.getElementById("interactiveParetoChart");
+      if (ctx && typeof Chart !== "undefined" && PARETO_CURVE.length) {
+        const pts = PARETO_CURVE.map(p => ({ x: p.ci_time_saved_pct, y: p.failures_caught_pct }));
+        const h = data.heuristics_test || {};
+        const heurPts = Object.values(h).map(v => ({ x: v.ci_time_saved_pct, y: v.failures_caught_pct }));
+        paretoChart = new Chart(ctx, {
+          type: "scatter",
+          data: {
+            datasets: [
+              {
+                label: "925k-Build HGB Portable Frontier",
+                data: pts,
+                showLine: true,
+                borderColor: "#06b6d4",
+                backgroundColor: "rgba(6, 182, 212, 0.15)",
+                borderWidth: 2.5,
+                pointRadius: 2
+              },
+              {
+                label: "Selected Operating Point (τ)",
+                data: [pts[25] || pts[0]],
+                backgroundColor: "#10b981",
+                borderColor: "#ffffff",
+                borderWidth: 2,
+                pointRadius: 8
+              },
+              {
+                label: "Heuristic Baselines (Prev / Roll-5 / Roll-20)",
+                data: heurPts,
+                backgroundColor: "#f59e0b",
+                pointRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { title: { display: true, text: "Wall-Clock CI Compute Time Saved (%)" }, min: 0, max: 85 },
+              y: { title: { display: true, text: "Failing Builds Caught Immediately (%)" }, min: 50, max: 101 }
+            }
+          }
+        });
+      }
+      updateParetoPoint(25);
+    } catch (e) {
+      console.warn("Pareto init error:", e);
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    initParetoExplorer();
+  });
+</script>
+{% endblock %}

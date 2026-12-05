@@ -15,9 +15,11 @@ venv/
 build/
 dist/
 
-# Runtime outputs
+# Runtime outputs & local SQLite DB
 risk.json
 history.json
+*.db
+*.db-journal
 
 # OS / editors
 .DS_Store

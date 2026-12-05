@@ -4,10 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cicd-opt"
-version = "1.0.0"
-description = "ML-driven CI/CD pipeline optimization: build-failure prediction, build-duration regression and CI-time-saving replay on TravisTorrent"
+version = "2.0.0"
+description = "Autonomous DevOps: ML-driven CI/CD pipeline optimization with AST test selection, 21 safety rules, 925k-build Histogram GBDT models & interactive Command Center dashboard"
 requires-python = ">=3.10"
 dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "sqlalchemy>=2.0",
+    "jinja2>=3.1",
+    "networkx>=3.2",
+    "psutil>=5.9",
     "pandas>=2.2",
     "numpy>=1.26",
     "scikit-learn>=1.5",
@@ -17,12 +25,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-api = ["fastapi>=0.110", "uvicorn>=0.29"]
 dev = ["pytest>=8.0"]
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["src", "."]
+include = ["cicd_opt*", "app*", "sample_app*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src"]
+testpaths = ["tests", "tests_sample_app"]
+pythonpath = ["src", "."]
